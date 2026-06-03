@@ -1,0 +1,25 @@
+{
+  "name": "LawPro — דוד פרידמן, עו\"ד",
+  "short_name": "LawPro",
+  "description": "מערכת ניהול משרד עורכי דין",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a2d6e",
+  "theme_color": "#0a2d6e",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%230a2d6e'/><text x='96' y='130' font-size='110' text-anchor='middle' fill='white' font-family='Segoe UI,Arial' font-weight='800'>⚖️</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%230a2d6e'/><text x='256' y='340' font-size='280' text-anchor='middle' fill='white' font-family='Segoe UI,Arial' font-weight='800'>⚖️</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

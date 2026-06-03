@@ -1,0 +1,207 @@
+{
+  "_comment": "ANONYMIZED SAMPLE DB — shows the structure without real client data. Real DB lives at lawpro_data.json (NOT shipped). Rename this to lawpro_data.json to use it.",
+  "users": [
+    {
+      "id": 1,
+      "name": "דוגמה — מנהל מערכת",
+      "username": "admin",
+      "password": "$2a$10$EXAMPLE_BCRYPT_HASH_HERE_REPLACE_ON_FIRST_RUN",
+      "role": "admin",
+      "initials": "מנ"
+    },
+    {
+      "id": 2,
+      "name": "דוגמה — מזכירה",
+      "username": "secretary",
+      "password": "$2a$10$EXAMPLE_BCRYPT_HASH_HERE",
+      "role": "secretary",
+      "initials": "מז"
+    }
+  ],
+  "leads": [
+    {
+      "id": 1,
+      "firstName": "דוגמה",
+      "lastName": "ליד",
+      "name": "דוגמה ליד",
+      "phone": "050-0000000",
+      "email": "example@example.com",
+      "type": "accident",
+      "status": "new",
+      "quality": "warm",
+      "campaign": "Facebook Ads",
+      "referrer": "קל זכות",
+      "handler": "דוגמה — מנהל מערכת",
+      "created_at": "2026-05-01T10:00:00.000Z"
+    }
+  ],
+  "cases": [
+    {
+      "id": 1,
+      "caseNum": "2026-001",
+      "type": "accident",
+      "status": "active",
+      "clientName": "דוגמה לקוח",
+      "firstName": "דוגמה",
+      "lastName": "לקוח",
+      "idNum": "000000000",
+      "phone": "050-0000000",
+      "email": "example@example.com",
+      "address": "כתובת לדוגמה 1",
+      "fax": "",
+      "isMinor": false,
+      "parents": null,
+      "hmo": "כללית",
+      "hospitalTreated": "איכילוב",
+      "accidentDate": "2026-04-15",
+      "accidentDesc": "תאונת דרכים — תיאור לדוגמה",
+      "courtCase": "12345-01-26",
+      "lawyer": "דוגמה — מנהל מערכת",
+      "assignedUser": "דוגמה — מזכירה",
+      "created_at": "2026-04-20T09:00:00.000Z",
+      "last_activity": "2026-05-01",
+      "updates": [
+        {
+          "date": "2026-04-20",
+          "text": "נפתח תיק חדש",
+          "type": "claim"
+        }
+      ],
+      "files": [],
+      "expenses": [
+        {
+          "id": 1,
+          "label": "אגרת בית משפט",
+          "amount": 1200,
+          "date": "2026-05-01",
+          "reminderDate": "2026-05-15",
+          "notes": "הוצאה לדוגמה",
+          "paid": false,
+          "paidAt": null,
+          "createdAt": "2026-05-01T09:00:00.000Z",
+          "createdBy": "דוגמה — מנהל מערכת"
+        }
+      ],
+      "_nextExpenseId": 2
+    }
+  ],
+  "hearings": [
+    {
+      "id": 1,
+      "caseId": 1,
+      "date": "2026-06-15",
+      "time": "10:00",
+      "court": "שלום תל אביב",
+      "judge": "כב' השופט/ת לדוגמה",
+      "notes": "דיון מקדמי"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 1,
+      "title": "משימה לדוגמה",
+      "description": "תיאור המשימה",
+      "caseId": 1,
+      "assignedTo": 2,
+      "createdBy": 1,
+      "due": "2026-05-20",
+      "reminder": "2026-05-18",
+      "status": "open",
+      "priority": "normal",
+      "created_at": "2026-05-10T10:00:00.000Z"
+    }
+  ],
+  "invoices": [
+    {
+      "id": 1,
+      "case_id": 1,
+      "amount": 5000,
+      "status": "pending",
+      "issuedDate": "2026-05-01",
+      "dueDate": "2026-05-31",
+      "description": "שכ״ט לדוגמה"
+    }
+  ],
+  "timeEntries": [
+    {
+      "id": 1,
+      "userId": 1,
+      "caseId": 1,
+      "minutes": 60,
+      "description": "פגישה עם לקוח",
+      "date": "2026-05-10",
+      "createdAt": "2026-05-10T11:00:00.000Z"
+    }
+  ],
+  "signRequests": [
+    {
+      "id": 1,
+      "token": "EXAMPLE_TOKEN_NOT_REAL",
+      "caseId": 1,
+      "fileId": 12345,
+      "fileName": "הסכם_שכט.html",
+      "signerName": "דוגמה לקוח",
+      "signerPhone": "050-0000000",
+      "signerEmail": "example@example.com",
+      "message": "אנא חתום על המסמך",
+      "spots": [
+        {
+          "id": 1,
+          "label": "חתימת לקוח",
+          "page": 1,
+          "x": 50,
+          "y": 90,
+          "w": 18,
+          "h": 5
+        }
+      ],
+      "groupId": "g_example_abc",
+      "createdAt": "2026-05-10T12:00:00.000Z",
+      "createdBy": "דוגמה — מנהל מערכת",
+      "status": "pending",
+      "expiresAt": "2026-06-09T12:00:00.000Z"
+    }
+  ],
+  "importantLinks": [
+    { "id": 1, "category": "gov",   "label": "רישום / ביטול הערת אזהרה (gov.il)", "url": "https://www.gov.il/he/service/caveat_filling", "notes": "" },
+    { "id": 2, "category": "gov",   "label": "מיסוי מקרקעין",                       "url": "https://secapp.taxes.gov.il/taxes-login/login/general", "notes": "" },
+    { "id": 3, "category": "court", "label": "נט המשפט",                            "url": "https://www.court.gov.il/ngcs.web.site/homepage.aspx", "notes": "" },
+    { "id": 4, "category": "court", "label": "כלים שלובים — הוצאה לפועל",            "url": "https://publicsso.eca.gov.il/he/home", "notes": "" },
+    { "id": 5, "category": "other", "label": "נבו — מאגר משפטי",                    "url": "https://www.nevo.co.il/", "notes": "" }
+  ],
+  "phonebook": [],
+  "settings": {
+    "leadSources": ["קל זכות", "קו המידע", "Facebook Ads", "Google Ads", "המלצה"],
+    "email": {
+      "recipient": "office@example.com",
+      "autoEnabled": false,
+      "lastSentAt": null
+    },
+    "publicBaseUrl": ""
+  },
+  "auditLog": [
+    {
+      "id": 1,
+      "at": "2026-05-10T10:00:00.000Z",
+      "userId": 1,
+      "userName": "דוגמה — מנהל מערכת",
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/cases",
+      "ip": "192.168.1.100",
+      "body": { "type": "accident" }
+    }
+  ],
+  "nextId": {
+    "users": 3,
+    "leads": 2,
+    "cases": 2,
+    "hearings": 2,
+    "tasks": 2,
+    "invoices": 2,
+    "timeEntries": 2,
+    "signRequests": 2,
+    "links": 6,
+    "audit": 2
+  }
+}

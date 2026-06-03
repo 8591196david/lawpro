@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>חתימה מרחוק | LexPro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="/lib/pdf.min.js"></script>
+<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='/lib/pdf.worker.min.js';}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:linear-gradient(135deg,#0a2d6e 0%,#2563c7 100%);min-height:100vh;direction:rtl;color:#1e293b;padding:14px}
+.container{max-width:900px;margin:20px auto;background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.header{background:#0a2d6e;color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+.header .logo{font-size:18px;font-weight:800}
+.header .logo span{color:#93c5fd}
+.body{padding:22px}
+h1{font-size:22px;color:#0a2d6e;margin-bottom:6px}
+.sub{color:#64748b;font-size:14px;margin-bottom:18px}
+.alert{padding:12px 14px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.alert-info{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.alert-success{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.alert-danger{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.preview{border:2px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:18px;background:#f8fafc;min-height:300px}
+.preview iframe,.preview img{width:100%;display:block;min-height:500px}
+.section-title{font-size:16px;font-weight:700;color:#0a2d6e;margin:14px 0 8px}
+.canvas-wrap{border:2px dashed #94a3b8;border-radius:8px;background:#fff;position:relative}
+canvas{display:block;width:100%;height:200px;border-radius:6px;cursor:crosshair;touch-action:none}
+.canvas-tools{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:6px;border:none;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.btn-primary{background:#1a4fa0;color:#fff}.btn-primary:hover{background:#2563c7}
+.btn-secondary{background:#fff;color:#1a4fa0;border:1px solid #1a4fa0}.btn-secondary:hover{background:#eff6ff}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-success{background:#16a34a;color:#fff;font-size:16px;padding:14px 28px;width:100%;justify-content:center;margin-top:14px}.btn-success:hover{background:#15803d}
+.signer-name{background:#f1f5f9;border-radius:8px;padding:10px;font-size:13px;margin-bottom:10px}
+.confirm-row{display:flex;align-items:center;gap:8px;margin:14px 0;font-size:13px}
+input[type="checkbox"]{width:18px;height:18px;cursor:pointer}
+.footer{text-align:center;color:#64748b;font-size:11px;padding:14px;border-top:1px solid #e2e8f0}
+.spinner{border:3px solid #e2e8f0;border-top-color:#1a4fa0;border-radius:50%;width:32px;height:32px;animation:spin 1s linear infinite;margin:60px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none}
+.pad-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#94a3b8;font-size:14px;pointer-events:none;font-weight:600}
+.success-screen{text-align:center;padding:40px 20px}
+.success-screen .check{font-size:80px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">⚖️ <span>Lex</span>Pro</div>
+    <div style="font-size:13px">חתימה מרחוק • מאובטח</div>
+  </div>
+  <div class="body">
+    <div id="loading"><div class="spinner"></div><p style="text-align:center;color:#64748b">טוען מסמך...</p></div>
+    <div id="error" class="hidden"></div>
+    <div id="signing" class="hidden">
+      <h1>חתימה על מסמך</h1>
+      <div class="sub" id="sub-info"></div>
+      <div class="alert alert-info" id="message-box" style="display:none"></div>
+      <div class="signer-name">
+        <strong>שם החותם:</strong> <span id="signer-name-display"></span>
+      </div>
+      <div class="section-title">📄 תצוגת המסמך — מקומות החתימה מסומנים באדום</div>
+      <div style="position:relative;border:2px solid #1a4fa0;border-radius:8px;overflow:hidden;background:#f8fafc;margin-bottom:14px" id="doc-with-markers">
+        <div class="preview" id="preview"></div>
+        <div id="markers-overlay" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none"></div>
+      </div>
+      <div class="section-title">✍️ חתום על כל אחד מהמקומות</div>
+      <div id="spots-container"></div>
+      <div class="confirm-row">
+        <input type="checkbox" id="confirm-cb" onchange="updateSubmitBtn()">
+        <label for="confirm-cb">קראתי את המסמך לעיל ואני מאשר/ת את החתימות</label>
+      </div>
+      <button id="submit-btn" class="btn btn-success" onclick="submitSig()" disabled style="opacity:.5;cursor:not-allowed">📤 שלח חתימות</button>
+    </div>
+    <div id="success" class="hidden">
+      <div class="success-screen">
+        <div class="check">✅</div>
+        <h1>החתימה התקבלה!</h1>
+        <p style="color:#64748b;margin-top:10px">תודה. החתימה נשמרה ונשלחה לעורך הדין שלך.</p>
+        <p style="color:#94a3b8;margin-top:14px;font-size:12px">ניתן לסגור את החלון.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer">© LexPro — מערכת ניהול משרד עורכי דין • דוד פרידמן, עורך דין</div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const token = params.get('t');
+const sigPads = {}; // spotId -> {canvas, ctx, hasSignature}
+let docSpots = []; // spots with x/y coords
+let docFileUrl = null;
+let docFileExt = null;
+
+window.onload = async () => {
+  if (!token) { showError('קישור לא תקין'); return; }
+  try {
+    const r = await fetch('/api/sign/' + token);
+    const data = await r.json();
+    if (!r.ok) {
+      if (data.signed) showError('🎉 מסמך זה כבר נחתם בתאריך ' + new Date(data.signedAt).toLocaleString('he-IL'));
+      else showError(data.error || 'שגיאה');
+      return;
+    }
+    document.getElementById('signer-name-display').textContent = data.signerName || '—';
+    document.getElementById('sub-info').textContent = 'אנא קרא את המסמך, ואז חתום בכל מקום שמסומן באדום (כל חתימה תוטמע במקום המסומן).';
+    if (data.message) {
+      const mb = document.getElementById('message-box');
+      mb.style.display = 'block';
+      mb.innerHTML = '<strong>📌 הודעה מעוה"ד:</strong><br>' + data.message.replace(/\n/g,'<br>');
+    }
+    docFileUrl = data.fileUrl;
+    docFileExt = (data.fileName||'').split('.').pop().toLowerCase();
+    const previewEl = document.getElementById('preview');
+    if (['pdf'].includes(docFileExt)) {
+      // Render PDF page-by-page with pdf.js so markers anchor to actual page coords
+      previewEl.innerHTML = '<div id="pdf-pages" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;background:#f8fafc"><div style="padding:30px;color:#64748b;text-align:center">⏳ טוען עמודי PDF…</div></div>';
+      // Hide the single overlay — PDFs use per-page overlays
+      document.getElementById('markers-overlay').style.display = 'none';
+    } else if (['jpg','jpeg','png','gif','webp'].includes(docFileExt)) {
+      previewEl.innerHTML = '<img id="doc-img" src="' + docFileUrl + '" style="max-width:100%;display:block" crossorigin="anonymous">';
+    } else if (['html','htm'].includes(docFileExt)) {
+      previewEl.innerHTML = '<iframe id="doc-iframe" src="' + docFileUrl + '" style="width:100%;height:700px;border:0;display:block"></iframe>';
+      // Resize iframe to body height — critical so markers align 1:1 with the composite that gets sent.
+      // Multiple safeguards: load event, polling, ResizeObserver, and a final snap-to-size before submit.
+      setTimeout(() => {
+        const ifr = document.getElementById('doc-iframe');
+        const sizeUp = () => {
+          try {
+            const b = ifr && ifr.contentDocument && ifr.contentDocument.body;
+            const h = ifr && ifr.contentDocument && ifr.contentDocument.documentElement;
+            if (!b) return false;
+            // Take the LARGEST measurement — covers padding/margin/inline content quirks
+            const bH = Math.max(b.scrollHeight||0, b.offsetHeight||0, (h && h.scrollHeight)||0, (h && h.offsetHeight)||0) || 1100;
+            if (parseInt(ifr.style.height) === bH) return true; // already correct
+            ifr.style.height = bH + 'px';
+            const wrap = document.getElementById('doc-with-markers');
+            if (wrap) { wrap.style.height = bH + 'px'; }
+            // Re-draw markers — they're % based but need to re-render at the new layout
+            if (typeof drawMarkers === 'function') setTimeout(drawMarkers, 30);
+            return true;
+          } catch(e) { console.warn('iframe sizeUp failed', e); return false; }
+        };
+        if (ifr) ifr.addEventListener('load', () => setTimeout(sizeUp, 50));
+        // Multiple retries — handles fonts/images loading in async
+        [150, 400, 900, 1800, 3500].forEach(d => setTimeout(sizeUp, d));
+        // Watch body for ANY size change (images loading, dynamic content) and re-snap
+        setTimeout(() => {
+          try {
+            const ifr2 = document.getElementById('doc-iframe');
+            const b = ifr2 && ifr2.contentDocument && ifr2.contentDocument.body;
+            if (b && typeof ResizeObserver !== 'undefined') {
+              const ro = new ResizeObserver(() => sizeUp());
+              ro.observe(b);
+              window._signSizeObserver = ro; // keep alive
+            }
+          } catch(e) {}
+        }, 500);
+        // Expose sizeUp so submit can call it just before building the composite
+        window._signSizeUp = sizeUp;
+      }, 0);
+    } else {
+      previewEl.innerHTML = '<div style="padding:40px;text-align:center"><p>📎 לא ניתן להציג תצוגה מקדימה.</p><a href="' + docFileUrl + '" target="_blank" style="color:#1a4fa0;font-weight:700">📥 הורד לקריאה</a></div>';
+    }
+    docSpots = (data.spots && data.spots.length) ? data.spots : [{id:1, label:'חתימת לקוח', page:1, x:50, y:90}];
+    // For PDFs render pages with pdf.js (then markers go on per-page overlays); otherwise use the single overlay
+    if (docFileExt === 'pdf') {
+      renderPdfPages(docFileUrl).then(() => drawMarkers());
+    } else {
+      setTimeout(() => drawMarkers(), 800);
+    }
+    // Build canvases below
+    const sc = document.getElementById('spots-container');
+    sc.innerHTML = docSpots.map((s, i) => `
+      <div style="margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#0a2d6e;font-size:14px;margin-bottom:6px">
+          <span style="background:#dc2626;color:#fff;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${i+1}</span>
+          ${escapeHtml(s.label)}
+        </div>
+        <div class="canvas-wrap" id="cw-${s.id}" style="position:relative">
+          <canvas id="sigCanvas-${s.id}"></canvas>
+          <div class="pad-hint" id="hint-${s.id}">חתום כאן עם העכבר / האצבע</div>
+        </div>
+        <div class="canvas-tools">
+          <button class="btn btn-secondary" onclick="clearSig(${s.id})">🗑️ נקה</button>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('signing').classList.remove('hidden');
+    docSpots.forEach(s => initCanvas(s.id));
+  } catch(e) {
+    showError('שגיאה בטעינה: ' + e.message);
+  }
+};
+
+// Render a PDF page-by-page into #pdf-pages with each page wrapped + an empty .pdf-page-overlay
+async function renderPdfPages(blobUrl) {
+  const container = document.getElementById('pdf-pages');
+  if (!container || !window.pdfjsLib) return;
+  try {
+    container.innerHTML = '';
+    const pdf = await pdfjsLib.getDocument(blobUrl).promise;
+    const targetWidth = Math.min(820, container.clientWidth - 16);
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = targetWidth / baseViewport.width;
+      const viewport = page.getViewport({ scale });
+      const wrap = document.createElement('div');
+      wrap.className = 'pdf-page-wrap';
+      wrap.dataset.page = p;
+      wrap.style.cssText = `position:relative;width:${viewport.width}px;height:${viewport.height}px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);flex-shrink:0`;
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.cssText = 'display:block;width:100%;height:100%';
+      wrap.appendChild(canvas);
+      const overlay = document.createElement('div');
+      overlay.className = 'pdf-page-overlay';
+      overlay.dataset.page = p;
+      overlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none';
+      wrap.appendChild(overlay);
+      const pageLabel = document.createElement('div');
+      pageLabel.style.cssText = 'position:absolute;top:6px;left:6px;background:rgba(10,45,110,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;pointer-events:none;z-index:5';
+      pageLabel.textContent = `עמוד ${p}/${pdf.numPages}`;
+      wrap.appendChild(pageLabel);
+      container.appendChild(wrap);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    }
+  } catch(e) {
+    console.error('PDF render failed:', e);
+    container.innerHTML = '<div style="padding:30px;color:#dc2626;text-align:center">⚠️ שגיאה בטעינת PDF</div>';
+  }
+}
+
+function drawMarkers() {
+  // Add pulse animation once
+  if (!document.getElementById('pulse-style')) {
+    const style = document.createElement('style');
+    style.id = 'pulse-style';
+    style.textContent = '@keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}';
+    document.head.appendChild(style);
+  }
+  // PDFs use per-page overlays (one .pdf-page-overlay per page)
+  const pdfOverlays = Array.from(document.querySelectorAll('.pdf-page-overlay'));
+  if (pdfOverlays.length > 0) {
+    const byPage = {};
+    pdfOverlays.forEach(o => { o.innerHTML = ''; byPage[parseInt(o.dataset.page)] = o; });
+    docSpots.forEach((s, i) => {
+      if (typeof s.x !== 'number' || typeof s.y !== 'number') return;
+      const target = byPage[s.page || 1];
+      if (!target) return;
+      target.appendChild(buildMarkerEl(s, i+1));
+    });
+    return;
+  }
+  // Non-PDF: single overlay
+  const overlay = document.getElementById('markers-overlay');
+  if (!overlay) return;
+  overlay.style.display = '';
+  overlay.innerHTML = '';
+  docSpots.forEach((s, i) => {
+    if (typeof s.x !== 'number' || typeof s.y !== 'number') return;
+    overlay.appendChild(buildMarkerEl(s, i+1));
+  });
+}
+
+function buildMarkerEl(s, num) {
+  const w = s.w || 18;
+  const h = s.h || 5;
+  const left = s.x - w/2;
+  const top = s.y - h/2;
+  const rect = document.createElement('div');
+  rect.style.cssText = `position:absolute;left:${left}%;top:${top}%;width:${w}%;height:${h}%;border:3px solid #dc2626;background:rgba(220,38,38,.20);z-index:9;display:flex;align-items:center;justify-content:center;animation:pulse 2s infinite;border-radius:4px;pointer-events:none`;
+  const numCircle = document.createElement('div');
+  numCircle.style.cssText = `background:#dc2626;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4)`;
+  numCircle.textContent = num;
+  numCircle.title = s.label || '';
+  rect.appendChild(numCircle);
+  return rect;
+}
+
+function escapeHtml(s) { return String(s||'').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
+
+function showError(msg) {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('error').classList.remove('hidden');
+  document.getElementById('error').innerHTML = '<div class="alert alert-danger" style="text-align:center;font-size:15px;padding:20px">⚠️ ' + msg + '</div>';
+}
+
+function initCanvas(spotId) {
+  const canvas = document.getElementById('sigCanvas-' + spotId);
+  const wrap = document.getElementById('cw-' + spotId);
+  if (!canvas || !wrap) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = wrap.clientWidth;
+  canvas.height = 180;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0a2d6e';
+  const pad = { canvas, ctx, hasSignature: false, drawing: false };
+  sigPads[spotId] = pad;
+  const start = (e) => {
+    pad.drawing = true;
+    pad.hasSignature = true;
+    document.getElementById('hint-' + spotId).style.display = 'none';
+    ctx.beginPath();
+    ctx.moveTo(e.offsetX, e.offsetY);
+    updateSubmitBtn();
+  };
+  const draw = (e) => {
+    if (!pad.drawing) return;
+    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.stroke();
+  };
+  const end = () => { pad.drawing = false; };
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', end);
+  canvas.addEventListener('mouseleave', end);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; const r = canvas.getBoundingClientRect(); start({offsetX: t.clientX - r.left, offsetY: t.clientY - r.top}); });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; const r = canvas.getBoundingClientRect(); draw({offsetX: t.clientX - r.left, offsetY: t.clientY - r.top}); });
+  canvas.addEventListener('touchend', end);
+}
+function clearSig(spotId) {
+  const pad = sigPads[spotId];
+  if (!pad) return;
+  pad.ctx.clearRect(0, 0, pad.canvas.width, pad.canvas.height);
+  pad.hasSignature = false;
+  document.getElementById('hint-' + spotId).style.display = 'block';
+  updateSubmitBtn();
+}
+function updateSubmitBtn() {
+  const cb = document.getElementById('confirm-cb');
+  const btn = document.getElementById('submit-btn');
+  const allSigned = Object.values(sigPads).length > 0 && Object.values(sigPads).every(p => p.hasSignature);
+  const ok = allSigned && cb.checked;
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? '1' : '.5';
+  btn.style.cursor = ok ? 'pointer' : 'not-allowed';
+  btn.textContent = allSigned ? '📤 שלח חתימות' : `📤 חסרות חתימות (${Object.values(sigPads).filter(p=>!p.hasSignature).length})`;
+}
+async function buildComposite() {
+  // Build a composite: document image + signatures placed at marker positions
+  // Returns dataURL (PNG) or null if cannot generate
+  try {
+    let baseImg, baseW, baseH;
+    if (['jpg','jpeg','png','gif','webp'].includes(docFileExt)) {
+      // Image file: load directly
+      baseImg = document.getElementById('doc-img');
+      if (!baseImg || !baseImg.complete) return null;
+      baseW = baseImg.naturalWidth;
+      baseH = baseImg.naturalHeight;
+    } else if (['html','htm'].includes(docFileExt)) {
+      // HTML in iframe (same origin via Blob URL): use html2canvas on its body
+      const iframe = document.getElementById('doc-iframe');
+      if (!iframe || !iframe.contentDocument) return null;
+      const ifrBody = iframe.contentDocument.body;
+      // Use iframe's own window for html2canvas so RTL/font/layout match what user saw
+      const renderedCanvas = await html2canvas(ifrBody, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true,
+        letterRendering: true,
+        scrollX: 0, scrollY: 0,
+        windowWidth: ifrBody.scrollWidth || 800,
+        windowHeight: ifrBody.scrollHeight || 1100
+      });
+      baseImg = renderedCanvas;
+      baseW = renderedCanvas.width;
+      baseH = renderedCanvas.height;
+    } else {
+      // PDF or unsupported — cannot composite client-side
+      return null;
+    }
+    // Create composite canvas
+    const c = document.createElement('canvas');
+    c.width = baseW;
+    c.height = baseH;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, baseW, baseH);
+    ctx.drawImage(baseImg, 0, 0);
+    // Place each signature at marker position (x%, y%) — sized to fit the marked rectangle
+    for (const spot of docSpots) {
+      const pad = sigPads[spot.id];
+      if (!pad || !pad.hasSignature) continue;
+      const sigDataUrl = pad.canvas.toDataURL('image/png');
+      const sigImg = new Image();
+      await new Promise((res, rej) => { sigImg.onload = res; sigImg.onerror = rej; sigImg.src = sigDataUrl; });
+      // Use the spot's w/h (% of doc size) — this is the marked rectangle
+      const w = spot.w || 18;
+      const h = spot.h || 5;
+      const sigW = baseW * (w / 100);
+      const sigH = baseH * (h / 100);
+      const x = (spot.x / 100) * baseW - sigW / 2;
+      const y = (spot.y / 100) * baseH - sigH / 2;
+      ctx.drawImage(sigImg, x, y, sigW, sigH);
+    }
+    return c.toDataURL('image/png');
+  } catch (e) {
+    console.warn('composite failed:', e);
+    return null;
+  }
+}
+
+async function submitSig() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ מכין חתימות...';
+  try {
+    // Snap iframe to body height ONE LAST TIME before composite — guarantees marker% = signature%
+    if (typeof window._signSizeUp === 'function') {
+      window._signSizeUp();
+      await new Promise(r => setTimeout(r, 100));
+    }
+    // 1. Always collect raw signatures first
+    const signatures = Object.entries(sigPads)
+      .filter(([_, pad]) => pad && pad.hasSignature)
+      .map(([spotId, pad]) => ({
+        spotId: parseInt(spotId),
+        signature: pad.canvas.toDataURL('image/png')
+      }));
+    if (signatures.length === 0) {
+      throw new Error('יש למלא לפחות חתימה אחת');
+    }
+    // 2. Try to build composite (signed document image). If fails — submit signatures alone.
+    btn.textContent = '⏳ מטמיע חתימות במסמך...';
+    let composite = null;
+    try {
+      composite = await buildComposite();
+    } catch(compErr) {
+      console.warn('composite generation failed, will submit signatures alone:', compErr);
+    }
+    // 3. Submit
+    btn.textContent = '⏳ שולח לשרת...';
+    const r = await fetch('/api/sign/' + token + '/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({signatures, composite, spots: docSpots})
+    });
+    let result = {};
+    try { result = await r.json(); } catch(e) {}
+    if (!r.ok) {
+      throw new Error(result.error || ('שגיאה ' + r.status));
+    }
+    // 4. Success
+    document.getElementById('signing').classList.add('hidden');
+    document.getElementById('success').classList.remove('hidden');
+    // Show note only if NEITHER client composite NOR server composite worked
+    if (!composite && !result.compositeFileId) {
+      const successDiv = document.querySelector('#success .success-screen');
+      if (successDiv) {
+        const note = document.createElement('p');
+        note.style.cssText = 'background:#fef3c7;color:#92400e;padding:10px;border-radius:6px;margin-top:14px;font-size:12px';
+        note.innerHTML = '⚠️ הערה: לא ניתן היה ליצור גרסה חתומה של המסמך הזה אוטומטית. החתימות עצמן נשמרו ויוצגו בתיק.';
+        successDiv.appendChild(note);
+      }
+    } else {
+      // Successfully embedded
+      const successDiv = document.querySelector('#success .success-screen');
+      if (successDiv) {
+        const note = document.createElement('p');
+        note.style.cssText = 'background:#dcfce7;color:#166534;padding:10px;border-radius:6px;margin-top:14px;font-size:12px';
+        note.innerHTML = '✅ החתימות הוטמעו בהצלחה במסמך. גרסה חתומה נשמרה בתיקיית "מסמכים חתומים" בתיק.';
+        successDiv.appendChild(note);
+      }
+    }
+  } catch(e) {
+    alert('❌ שגיאה: ' + e.message + '\n\nאנא נסה שוב או צור קשר עם עורך הדין.');
+    btn.disabled = false;
+    btn.textContent = '📤 שלח חתימות';
+  }
+}
+</script>
+</body>
+</html>
